@@ -1,0 +1,14 @@
+*.log
+*.csv
+!Examples/*.csv
+*.dmp
+*.evtx
+*.db
+*.sqlite
+*.pfx
+*.pem
+*.key
+.env
+TestResults/
+coverage/
+.vscode/

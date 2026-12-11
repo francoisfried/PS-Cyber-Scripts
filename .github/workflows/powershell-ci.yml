@@ -1,0 +1,31 @@
+name: PowerShell CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install validation dependencies
+        shell: pwsh
+        run: |
+          Install-Module Pester -RequiredVersion 5.7.1 -Scope CurrentUser -Force -SkipPublisherCheck
+          Install-Module PSScriptAnalyzer -RequiredVersion 1.24.0 -Scope CurrentUser -Force
+      - name: Run non-destructive tests
+        shell: pwsh
+        run: |
+          Import-Module Pester -RequiredVersion 5.7.1
+          Invoke-Pester -Path ./Tests -Output Detailed -CI
+      - name: Analyze scripts
+        shell: pwsh
+        run: |
+          Import-Module PSScriptAnalyzer -RequiredVersion 1.24.0
+          $findings = @(Invoke-ScriptAnalyzer -Path ./Scripts -Recurse -Settings ./PSScriptAnalyzerSettings.psd1)
+          $findings | Format-Table -AutoSize
+          if ($findings | Where-Object Severity -eq 'Error') { throw 'PSScriptAnalyzer errors found.' }
+          if ($findings | Where-Object Severity -eq 'Warning') { Write-Warning 'Analyzer warnings remain; review before release.' }

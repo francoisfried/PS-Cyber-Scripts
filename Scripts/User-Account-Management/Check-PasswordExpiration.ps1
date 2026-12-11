@@ -1,17 +1,16 @@
-# This script checks the password expiration date for all users in Active Directory
-# and shows how many days are left until their passwords expire.
-
+<#
+.SYNOPSIS
+Report computed Active Directory password expiry for enabled users.
+.NOTES
+Requires the ActiveDirectory module and directory read access. Null expiry means not computed or no finite expiry.
+#>
+[CmdletBinding()]
+param()
+$ErrorActionPreference = 'Stop'
 Import-Module ActiveDirectory
-
-# Get all enabled users from Active Directory
-Get-ADUser -Filter {Enabled -eq $true} -Property DisplayName, msDS-UserPasswordExpiryTimeComputed | ForEach-Object {
-    $expiryTime = [datetime]::FromFileTime($_.msDS_UserPasswordExpiryTimeComputed)
-    $daysLeft = ($expiryTime - (Get-Date)).Days
-    
-    # Output the display name and days until password expires
-    [PSCustomObject]@{
-        DisplayName    = $_.DisplayName
-        PasswordExpiry = $expiryTime
-        DaysLeft       = $daysLeft
-    }
-} | Format-Table -AutoSize
+Get-ADUser -Filter { Enabled -eq $true } -Properties DisplayName, 'msDS-UserPasswordExpiryTimeComputed' | ForEach-Object {
+    $raw = $_.'msDS-UserPasswordExpiryTimeComputed'
+    $expiry = $null
+    if ($null -ne $raw -and $raw -gt 0 -and $raw -lt [long]::MaxValue) { $expiry = [datetime]::FromFileTimeUtc($raw) }
+    [pscustomobject]@{ SamAccountName=$_.SamAccountName; DisplayName=$_.DisplayName; PasswordExpiryUtc=$expiry; DaysLeft=if ($expiry) { [math]::Floor(($expiry-[datetime]::UtcNow).TotalDays) } }
+}
