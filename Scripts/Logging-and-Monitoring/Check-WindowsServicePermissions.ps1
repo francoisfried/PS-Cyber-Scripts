@@ -1,2 +1,10 @@
-# This script lists all Windows services and their associated start modes and accounts, useful for auditing service permissions.
-Get-WmiObject win32_service | Select-Object Name, StartMode, StartName
+<#
+.SYNOPSIS
+Inventory Windows service startup identities and configuration.
+.NOTES
+Does not inspect service ACLs; identities and configuration are inputs to a separate permissions review.
+#>
+[CmdletBinding()]
+param()
+$ErrorActionPreference = 'Stop'
+Get-CimInstance -ClassName Win32_Service | Select-Object Name, StartMode, StartName, State, PathName

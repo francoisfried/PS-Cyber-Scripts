@@ -1,2 +1,10 @@
-# This script calculates the SHA256 hash of all files in the System32 directory for integrity checks.
-Get-FileHash -Path "C:\Windows\System32\*" -Algorithm SHA256
+<#
+.SYNOPSIS
+Hash explicitly selected files for external baseline comparison.
+.NOTES
+Hashes are not an integrity verdict without a trusted baseline.
+#>
+[CmdletBinding()]
+param([Parameter(Mandatory)][string]$Path)
+$ErrorActionPreference = 'Stop'
+Get-ChildItem -LiteralPath $Path -File | Get-FileHash -Algorithm SHA256

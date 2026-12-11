@@ -1,7 +1,11 @@
-# Simple script to scan a network for active devices
-$ipRange = "192.168.1.1..192.168.1.254"
-ForEach ($ip in $ipRange) {
-    if (Test-Connection -ComputerName $ip -Count 1 -Quiet) {
-        Write-Host "$ip is active"
-    }
+<#
+.SYNOPSIS
+Check ICMP reachability of explicitly provided authorized hosts.
+.NOTES
+Only use on systems you are authorized to test. A failed ping does not establish that a host is offline.
+#>
+[CmdletBinding()]
+param([Parameter(Mandatory)][ValidateNotNullOrEmpty()][string[]]$ComputerName)
+foreach ($target in $ComputerName) {
+    [pscustomobject]@{ ComputerName=$target; RespondedToPing=(Test-Connection -ComputerName $target -Count 1 -Quiet -ErrorAction SilentlyContinue) }
 }
